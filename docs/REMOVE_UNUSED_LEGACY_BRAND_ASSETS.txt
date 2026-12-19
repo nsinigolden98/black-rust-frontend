@@ -1,0 +1,12 @@
+These legacy raster brand assets are no longer referenced by the updated web source. Remove them from the project only after checking that a separate native Android project or release workflow does not still use them:
+
+public/brand/black-logo.png
+public/brand/black-wordmark.png
+public/brand/black-icon.png
+public/brand/black-splash.png
+public/brand/black-splash-animated.png
+public/brand/favicon.png
+public/Logo.png
+Logo.png
+
+The replacement web mark is public/brand/black-mark.svg and the React component is src/components/BrandMark.tsx.

@@ -1,0 +1,31 @@
+import {BrandMark} from '@/components/BrandMark';
+import {Link,useNavigate,useSearchParams} from 'react-router-dom';
+import type {FormEvent} from 'react';
+import {useState} from 'react';
+import {requireApi} from '@/lib/api';
+import {ArrowRight,Eye,EyeOff} from 'lucide-react';
+
+type Mode='login'|'signup'|'verify'|'forgot'|'reset';
+export function AuthPage({initialMode='login'}:{initialMode?:'login'|'signup'}){
+ const navigate=useNavigate();const[searchParams]=useSearchParams();const[mode,setMode]=useState<Mode>(initialMode);const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[confirm,setConfirm]=useState('');const[code,setCode]=useState('');const[show,setShow]=useState(false);const[busy,setBusy]=useState(false);const[message,setMessage]=useState('');const[error,setError]=useState('');
+ const strength=[password.length>=8,/([A-Z])/.test(password),/[a-z]/.test(password),/[0-9]/.test(password),/[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
+ async function submit(e:FormEvent){e.preventDefault();setError('');setMessage('');setBusy(true);try{const s=requireApi();if(mode==='signup'){if(password!==confirm)throw new Error('Your passwords do not match.');if(strength<4)throw new Error('Use at least 8 characters with uppercase, lowercase, a number and a symbol.');const{error}=await s.auth.signUp({email,password});if(error)throw error;setMode('verify');setMessage('We sent a one-time verification code to your email. Enter it below to activate your account.');}
+ else if(mode==='verify'){await s.auth.verifyEmail(email,code.trim());navigate(searchParams.get('next')||'/');}
+ else if(mode==='login'){const{error}=await s.auth.signInWithPassword({email,password});if(error)throw error;navigate(searchParams.get('next')||'/');}
+ else if(mode==='forgot'){await s.auth.resetPasswordForEmail(email);setMode('reset');setMessage('If the account exists, a password-reset code has been sent to your email.');}
+ else if(mode==='reset'){await s.auth.resetPassword(email,code.trim(),password);setMode('login');setCode('');setPassword('');setMessage('Your password has been updated. Sign in with your new password.');}
+ }catch(e){setError(e instanceof Error?e.message:'Something went wrong. Please try again.');}finally{setBusy(false);}}
+ const title=mode==='login'?'Good to have you back.':mode==='signup'?'Make room for what’s next.':mode==='verify'?'Verify your email.':mode==='forgot'?'Reset your password.':'Choose a new password.';
+ return <main className="auth-layout"><div className="auth-visual"><BrandMark className="auth-logo"/><p className="eyebrow">IDEAS. PEOPLE. POSSIBILITIES.</p><h1>Your next big thing<br/><em>starts with people.</em></h1><p>A space to share what you're building, find your people and turn conversations into real progress.</p><div className="visual-orbit"><span>Ideas</span><span>People</span><span>Possibilities</span></div></div><section className="auth-panel"><div className="auth-brand"><BrandMark className="brand-logo-small"/><span className="brand-wordmark-text">BLACK</span></div><p className="eyebrow">WELCOME TO BLACK</p><h2>{title}</h2><p className="muted">{mode==='login'?'Sign in to continue your journey.':mode==='signup'?'Create your account. Your community is waiting.':mode==='verify'||mode==='reset'?'Check your inbox for the one-time code.':'Enter your email address to receive a reset code.'}</p>
+ <form onSubmit={submit} className="auth-form">{<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required disabled={mode==='verify'||mode==='reset'}/></label>}
+ {(mode==='login'||mode==='signup'||mode==='reset')&&<label>{mode==='reset'?'New password':'Password'}<div className="password-wrap"><input type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder={mode==='reset'?'Choose a new password':'Enter your password'} autoComplete={mode==='login'?'current-password':'new-password'} required minLength={8}/><button type="button" className="icon-button" onClick={()=>setShow(!show)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></label>}
+ {mode==='signup'&&<><div className="strength"><div>{[1,2,3,4,5].map(n=><i key={n} className={strength>=n?'filled':''}/>)}</div><small>Password strength: {['Too short','Weak','Fair','Good','Strong','Strong'][strength]}</small></div><label>Confirm password<input type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" required/></label></>}
+ {(mode==='verify'||mode==='reset')&&<label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Enter the code from your email" required/></label>}
+ {error&&<p className="form-error">{error}</p>}{message&&<p className="form-success">{message}</p>}
+ <button className="primary-button full" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':mode==='signup'?'Create account':mode==='verify'?'Verify email':mode==='forgot'?'Send reset code':'Update password'}<ArrowRight size={17}/></button>
+ </form>
+ {mode==='verify'&&<button className="switch-auth" onClick={async()=>{setError('');try{await requireApi().auth.resendVerification(email);setMessage('A new verification code has been sent.');}catch(e){setError(e instanceof Error?e.message:'Could not resend the code.');}}}>Resend verification code</button>}
+ {mode==='login'&&<p className="switch-auth"><button onClick={()=>{setMode('forgot');setMessage('');setError('');}}>Forgot password?</button></p>}
+ {mode==='login'||mode==='signup'?<p className="switch-auth">{mode==='login'?"New to BLACK?":"Already have an account?"} <button onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setMessage('');}}>{mode==='login'?'Create an account':'Sign in'}</button></p>:<p className="switch-auth"><button onClick={()=>{setMode('login');setError('');setMessage('');}}>Back to sign in</button></p>}
+ <p className="legal-note">By continuing, you agree to BLACK’s <Link to="/terms">Terms & Conditions</Link> and acknowledge our <Link to="/privacy">Privacy Policy</Link>.</p></section></main>;
+}

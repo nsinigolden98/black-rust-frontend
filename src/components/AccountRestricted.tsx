@@ -1,0 +1,3 @@
+import {useAuth} from '@/app/AuthProvider';
+import {requireApi} from '@/lib/api';
+export function AccountRestricted(){const{profile,user}=useAuth();const status=profile?.account_status||'restricted';async function signOut(){await requireApi().auth.signOut();window.location.assign('/');}return <main className="admin-claim-page"><section className="admin-claim-card"><p className="eyebrow">ACCOUNT ACCESS</p><h1>Your account is {status}</h1><p className="muted">Access to BLACK is currently restricted. If you believe this is a mistake, contact the platform support team and include your account email.</p><p className="muted">{user?.email}</p><button className="primary-button" onClick={()=>void signOut()}>Sign out</button></section></main>}
